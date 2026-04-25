@@ -17,19 +17,33 @@ export function BookmarkButton({ fileId, onBookmarkClick, pageNumber }: Bookmark
   const [isBusy, setIsBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const lookupRequestId = useRef(0);
+  const currentBookmarkKey = useRef({ fileId, pageNumber });
+
+  useEffect(() => {
+    currentBookmarkKey.current = { fileId, pageNumber };
+  }, [fileId, pageNumber]);
 
   const refreshBookmark = useCallback(async () => {
     const requestId = ++lookupRequestId.current;
+    const requestedKey = { fileId, pageNumber };
 
     try {
       const bookmark = await findBookmarkForPage(fileId, pageNumber);
 
-      if (requestId === lookupRequestId.current) {
+      if (
+        requestId === lookupRequestId.current &&
+        currentBookmarkKey.current.fileId === requestedKey.fileId &&
+        currentBookmarkKey.current.pageNumber === requestedKey.pageNumber
+      ) {
         setExistingBookmarkId(bookmark?.id ?? null);
         setError(null);
       }
     } catch {
-      if (requestId === lookupRequestId.current) {
+      if (
+        requestId === lookupRequestId.current &&
+        currentBookmarkKey.current.fileId === requestedKey.fileId &&
+        currentBookmarkKey.current.pageNumber === requestedKey.pageNumber
+      ) {
         setExistingBookmarkId(null);
         setError('Could not check bookmark state.');
       }
