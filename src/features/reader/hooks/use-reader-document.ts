@@ -1,0 +1,140 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import { getFileById, getPdfBlob, markFileOpened } from '@/features/shared/db/file-repository';
+import { getProgress } from '@/features/shared/db/progress-repository';
+import type { FileRecord, ReadingProgress } from '@/features/shared/db/schema';
+import { getPdfJs } from '@/features/shared/pdf/pdfjs';
+
+export type LoadedPdfPage = {
+  getViewport(options: { scale: number }): {
+    height: number;
+    width: number;
+  };
+  render(options: {
+    canvasContext: CanvasRenderingContext2D;
+    transform?: number[];
+    viewport: unknown;
+  }): {
+    cancel(): void;
+    promise: Promise<unknown>;
+  };
+};
+
+export type LoadedPdfDocument = {
+  destroy(): Promise<void> | void;
+  getPage(pageNumber: number): Promise<LoadedPdfPage>;
+  numPages: number;
+};
+
+type ReaderDocumentState =
+  | {
+      status: 'loading';
+    }
+  | {
+      status: 'ready';
+      file: FileRecord;
+      pdf: LoadedPdfDocument;
+      progress: ReadingProgress;
+    }
+  | {
+      status: 'missing';
+    }
+  | {
+      status: 'error';
+      message: string;
+    };
+
+function clampPage(page: number, pageCount: number): number {
+  return Math.min(Math.max(page, 1), Math.max(pageCount, 1));
+}
+
+function defaultProgress(fileId: string): ReadingProgress {
+  return {
+    fileId,
+    currentPage: 1,
+    scrollOffset: null,
+    scale: 'fit-width',
+    viewMode: 'single-page',
+    updatedAt: new Date().toISOString(),
+  };
+}
+
+export function useReaderDocument(fileId: string): ReaderDocumentState {
+  const [state, setState] = useState<ReaderDocumentState>({ status: 'loading' });
+
+  useEffect(() => {
+    let isActive = true;
+    let loadedPdf: LoadedPdfDocument | null = null;
+
+    async function loadDocument() {
+      setState({ status: 'loading' });
+
+      try {
+        const [file, savedProgress] = await Promise.all([
+          getFileById(fileId),
+          getProgress(fileId),
+        ]);
+
+        if (!file) {
+          if (isActive) {
+            setState({ status: 'missing' });
+          }
+          return;
+        }
+
+        const blob = await getPdfBlob(file.storageKey);
+
+        if (!blob) {
+          if (isActive) {
+            setState({ status: 'missing' });
+          }
+          return;
+        }
+
+        const data = new Uint8Array(await blob.arrayBuffer());
+        const pdfjs = await getPdfJs();
+        const loadingTask = pdfjs.getDocument({ data });
+        const pdf = (await loadingTask.promise) as LoadedPdfDocument;
+        loadedPdf = pdf;
+
+        const progress = savedProgress ?? defaultProgress(file.id);
+        const restoredProgress: ReadingProgress = {
+          ...progress,
+          currentPage: clampPage(progress.currentPage, file.pageCount),
+        };
+
+        await markFileOpened(file.id, new Date().toISOString());
+
+        if (isActive) {
+          setState({
+            status: 'ready',
+            file,
+            pdf,
+            progress: restoredProgress,
+          });
+        } else {
+          void pdf.destroy();
+        }
+      } catch {
+        if (isActive) {
+          setState({
+            status: 'error',
+            message: 'We could not load this PDF. Try again from the library.',
+          });
+        }
+      }
+    }
+
+    void loadDocument();
+
+    return () => {
+      isActive = false;
+      if (loadedPdf) {
+        void loadedPdf.destroy();
+      }
+    };
+  }, [fileId]);
+
+  return state;
+}

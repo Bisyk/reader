@@ -1,16 +1,19 @@
 import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
-import ReaderPlaceholderPage from './page';
+import { describe, expect, it, vi } from 'vitest';
+import ReaderPage from './page';
 
-describe('ReaderPlaceholderPage', () => {
-  it('shows a temporary reader placeholder with library and detail navigation', async () => {
-    render(await ReaderPlaceholderPage({ params: Promise.resolve({ fileId: 'file-123' }) }));
+vi.mock('@/features/reader/components/pdf-reader-client', () => ({
+  PdfReaderClient: ({ fileId }: { fileId: string }) => <div>Reader client for {fileId}</div>,
+}));
 
-    expect(await screen.findByRole('heading', { name: /reader is coming next/i })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /back to library/i })).toHaveAttribute('href', '/');
-    expect(screen.getByRole('link', { name: /file details/i })).toHaveAttribute(
-      'href',
-      '/files/file-123',
-    );
+vi.mock('next/navigation', () => ({
+  useParams: () => ({ fileId: 'file-123' }),
+}));
+
+describe('ReaderPage', () => {
+  it('renders the client reader for the route file id', async () => {
+    render(<ReaderPage />);
+
+    expect(await screen.findByText('Reader client for file-123')).toBeInTheDocument();
   });
 });
