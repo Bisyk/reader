@@ -1,0 +1,58 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import { listBookmarks, upsertBookmark } from './bookmark-repository';
+import {
+  deleteFileCascade,
+  findFileByHash,
+  getFileById,
+  getPdfBlob,
+  saveImportedFile,
+} from './file-repository';
+import { getProgress } from './progress-repository';
+import { closeAndReopenDatabase, resetDatabase } from '../tests/db-test-utils';
+import { makeBookmark, makeFileRecord, makePdfBlob, makeProgress } from '../tests/file-factories';
+
+describe('file repository', () => {
+  beforeEach(async () => {
+    await resetDatabase();
+  });
+
+  it('saves PDF metadata and blob that can be read after reopening the database', async () => {
+    const record = makeFileRecord();
+    const blob = makePdfBlob('persisted pdf bytes');
+    const progress = makeProgress({ fileId: record.id });
+
+    await saveImportedFile(record, blob, progress);
+    await closeAndReopenDatabase();
+
+    await expect(getFileById(record.id)).resolves.toEqual(record);
+
+    const storedBlob = await getPdfBlob(record.storageKey);
+    expect(storedBlob).toBeInstanceOf(Blob);
+    await expect(storedBlob?.text()).resolves.toBe('persisted pdf bytes');
+  });
+
+  it('finds an imported file by duplicate sha256 hash', async () => {
+    const record = makeFileRecord({ sha256: 'duplicate-hash' });
+
+    await saveImportedFile(record, makePdfBlob(), makeProgress({ fileId: record.id }));
+
+    await expect(findFileByHash('duplicate-hash')).resolves.toEqual(record);
+    await expect(findFileByHash('missing-hash')).resolves.toBeUndefined();
+  });
+
+  it('deletes file data with its blob, progress, and bookmarks', async () => {
+    const record = makeFileRecord();
+    const progress = makeProgress({ fileId: record.id });
+    const bookmark = makeBookmark({ fileId: record.id, pageNumber: 4 });
+
+    await saveImportedFile(record, makePdfBlob(), progress);
+    await upsertBookmark(bookmark);
+
+    await deleteFileCascade(record.id);
+
+    await expect(getFileById(record.id)).resolves.toBeUndefined();
+    await expect(getPdfBlob(record.storageKey)).resolves.toBeUndefined();
+    await expect(getProgress(record.id)).resolves.toBeUndefined();
+    await expect(listBookmarks(record.id)).resolves.toEqual([]);
+  });
+});
