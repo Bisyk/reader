@@ -27,6 +27,11 @@ export type LoadedPdfDocument = {
   numPages: number;
 };
 
+type PdfLoadingTask = {
+  destroy(): Promise<void> | void;
+  promise: Promise<unknown>;
+};
+
 type ReaderDocumentState =
   | {
       status: 'loading';
@@ -66,6 +71,7 @@ export function useReaderDocument(fileId: string): ReaderDocumentState {
   useEffect(() => {
     let isActive = true;
     let loadedPdf: LoadedPdfDocument | null = null;
+    let loadingTask: PdfLoadingTask | null = null;
 
     async function loadDocument() {
       setState({ status: 'loading' });
@@ -94,9 +100,10 @@ export function useReaderDocument(fileId: string): ReaderDocumentState {
 
         const data = new Uint8Array(await blob.arrayBuffer());
         const pdfjs = await getPdfJs();
-        const loadingTask = pdfjs.getDocument({ data });
+        loadingTask = pdfjs.getDocument({ data }) as PdfLoadingTask;
         const pdf = (await loadingTask.promise) as LoadedPdfDocument;
         loadedPdf = pdf;
+        loadingTask = null;
 
         const progress = savedProgress ?? defaultProgress(file.id);
         const restoredProgress: ReadingProgress = {
@@ -130,6 +137,9 @@ export function useReaderDocument(fileId: string): ReaderDocumentState {
 
     return () => {
       isActive = false;
+      if (loadingTask) {
+        void loadingTask.destroy();
+      }
       if (loadedPdf) {
         void loadedPdf.destroy();
       }

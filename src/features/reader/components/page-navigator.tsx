@@ -1,6 +1,6 @@
 'use client';
 
-import { FormEvent, KeyboardEvent, useEffect, useState } from 'react';
+import { FormEvent, KeyboardEvent, useRef } from 'react';
 
 type PageNavigatorProps = {
   currentPage: number;
@@ -13,17 +13,16 @@ function clampPage(page: number, pageCount: number): number {
 }
 
 export function PageNavigator({ currentPage, onPageChange, pageCount }: PageNavigatorProps) {
-  const [pageValue, setPageValue] = useState(String(currentPage));
-
-  useEffect(() => {
-    setPageValue(String(currentPage));
-  }, [currentPage]);
+  const inputRef = useRef<HTMLInputElement | null>(null);
 
   function submitPage() {
-    const parsedPage = Number.parseInt(pageValue, 10);
+    const input = inputRef.current;
+    const parsedPage = Number.parseInt(input?.value ?? '', 10);
     const nextPage = clampPage(Number.isNaN(parsedPage) ? currentPage : parsedPage, pageCount);
 
-    setPageValue(String(nextPage));
+    if (input) {
+      input.value = String(nextPage);
+    }
     onPageChange(nextPage);
   }
 
@@ -46,14 +45,15 @@ export function PageNavigator({ currentPage, onPageChange, pageCount }: PageNavi
       </label>
       <input
         className="h-10 w-20 rounded-full border border-[hsl(var(--border-soft))] bg-white px-3 text-center font-semibold text-[hsl(var(--text-primary))]"
+        defaultValue={currentPage}
         id="reader-page-number"
         inputMode="numeric"
+        key={currentPage}
         max={pageCount}
         min={1}
-        onChange={(event) => setPageValue(event.target.value)}
         onKeyDown={handleInputKeyDown}
+        ref={inputRef}
         type="number"
-        value={pageValue}
       />
       <span className="text-[hsl(var(--text-secondary))]">of {pageCount}</span>
       <button

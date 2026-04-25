@@ -1,7 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
-import { upsertBookmark } from '@/features/shared/db/bookmark-repository';
+import { useCallback, useState } from 'react';
 import type { ReaderScale, ViewMode } from '@/features/shared/db/schema';
 import { useReaderDocument } from '../hooks/use-reader-document';
 import { useReaderProgress } from '../hooks/use-reader-progress';
@@ -18,28 +17,35 @@ function clampPage(page: number, pageCount: number): number {
 
 export function PdfReaderClient({ fileId }: PdfReaderClientProps) {
   const documentState = useReaderDocument(fileId);
-  const [currentPage, setCurrentPage] = useState(1);
-  const [scale, setScale] = useState<ReaderScale>('fit-width');
-  const [viewMode, setViewMode] = useState<ViewMode>('single-page');
+  const [pageOverride, setPageOverride] = useState<{ fileId: string; value: number } | null>(null);
+  const [scaleOverride, setScaleOverride] = useState<{ fileId: string; value: ReaderScale } | null>(
+    null,
+  );
   const [bookmarkMessage, setBookmarkMessage] = useState<string | null>(null);
+  const [progressError, setProgressError] = useState<string | null>(null);
 
   const isReady = documentState.status === 'ready';
   const pageCount = isReady ? documentState.file.pageCount : 1;
-
-  useEffect(() => {
-    if (documentState.status !== 'ready') {
-      return;
-    }
-
-    setCurrentPage(clampPage(documentState.progress.currentPage, documentState.file.pageCount));
-    setScale(documentState.progress.scale);
-    setViewMode(documentState.progress.viewMode);
-  }, [documentState]);
+  const restoredPage =
+    documentState.status === 'ready'
+      ? clampPage(documentState.progress.currentPage, documentState.file.pageCount)
+      : 1;
+  const currentPage =
+    pageOverride?.fileId === fileId ? clampPage(pageOverride.value, pageCount) : restoredPage;
+  const scale =
+    scaleOverride?.fileId === fileId
+      ? scaleOverride.value
+      : documentState.status === 'ready'
+        ? documentState.progress.scale
+        : 'fit-width';
+  const viewMode: ViewMode =
+    documentState.status === 'ready' ? documentState.progress.viewMode : 'single-page';
 
   useReaderProgress({
     currentPage,
     enabled: isReady,
     fileId,
+    onSaveError: setProgressError,
     scale,
     scrollOffset: 0,
     viewMode,
@@ -48,9 +54,10 @@ export function PdfReaderClient({ fileId }: PdfReaderClientProps) {
   const goToPage = useCallback(
     (page: number) => {
       setBookmarkMessage(null);
-      setCurrentPage(clampPage(page, pageCount));
+      setProgressError(null);
+      setPageOverride({ fileId, value: clampPage(page, pageCount) });
     },
-    [pageCount],
+    [fileId, pageCount],
   );
 
   const goToPreviousPage = useCallback(() => {
@@ -61,21 +68,17 @@ export function PdfReaderClient({ fileId }: PdfReaderClientProps) {
     goToPage(currentPage + 1);
   }, [currentPage, goToPage]);
 
-  const handleBookmark = useCallback(async (state: BookmarkActionState) => {
-    const bookmarkId = `${state.fileId}-${state.currentPage}-bookmark`;
-
-    await upsertBookmark({
-      id: bookmarkId,
-      fileId: state.fileId,
-      pageNumber: state.currentPage,
-      label: `Page ${state.currentPage}`,
-      note: null,
-      kind: 'bookmark',
-      createdAt: new Date().toISOString(),
-      thumbnailStorageKey: null,
-    });
-    setBookmarkMessage(`Bookmarked page ${state.currentPage}.`);
+  const handleBookmark = useCallback((state: BookmarkActionState) => {
+    setBookmarkMessage(`Bookmark action received for page ${state.currentPage}.`);
   }, []);
+
+  const handleScaleChange = useCallback(
+    (nextScale: ReaderScale) => {
+      setProgressError(null);
+      setScaleOverride({ fileId, value: nextScale });
+    },
+    [fileId],
+  );
 
   if (documentState.status === 'loading') {
     return (
@@ -122,7 +125,7 @@ export function PdfReaderClient({ fileId }: PdfReaderClientProps) {
         onNextPage={goToNextPage}
         onPageChange={goToPage}
         onPreviousPage={goToPreviousPage}
-        onScaleChange={setScale}
+        onScaleChange={handleScaleChange}
         pageCount={pageCount}
         scale={scale}
         viewMode={viewMode}
@@ -134,6 +137,15 @@ export function PdfReaderClient({ fileId }: PdfReaderClientProps) {
           role="status"
         >
           {bookmarkMessage}
+        </p>
+      ) : null}
+
+      {progressError ? (
+        <p
+          className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-950"
+          role="alert"
+        >
+          {progressError}
         </p>
       ) : null}
 

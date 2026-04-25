@@ -8,14 +8,19 @@ import { makeFileRecord, makePdfBlob, makeProgress } from '@/features/shared/tes
 import { useReaderDocument } from './hooks/use-reader-document';
 import { useReaderProgress } from './hooks/use-reader-progress';
 
+const pdfDestroyMock = vi.fn();
+const loadingTaskDestroyMock = vi.fn();
+let loadingTaskPromise: Promise<unknown> = Promise.resolve({
+  destroy: pdfDestroyMock,
+  getPage: vi.fn(),
+  numPages: 9,
+});
+
 vi.mock('@/features/shared/pdf/pdfjs', () => ({
   getPdfJs: vi.fn(async () => ({
     getDocument: vi.fn(() => ({
-      promise: Promise.resolve({
-        destroy: vi.fn(),
-        getPage: vi.fn(),
-        numPages: 9,
-      }),
+      destroy: loadingTaskDestroyMock,
+      promise: loadingTaskPromise,
     })),
     GlobalWorkerOptions: {},
   })),
@@ -61,6 +66,12 @@ function SaveProbe({
 describe('reader progress', () => {
   beforeEach(async () => {
     vi.useRealTimers();
+    vi.clearAllMocks();
+    loadingTaskPromise = Promise.resolve({
+      destroy: pdfDestroyMock,
+      getPage: vi.fn(),
+      numPages: 9,
+    });
     await resetDatabase();
   });
 
@@ -81,6 +92,24 @@ describe('reader progress', () => {
     expect(
       await screen.findByText('Page 4, scale 1.5, view single-page'),
     ).toBeInTheDocument();
+  });
+
+  it('destroys a pending PDF.js loading task when the reader unmounts before load completes', async () => {
+    loadingTaskPromise = new Promise(() => {});
+    await saveImportedFile(
+      makeFileRecord({ id: 'reader-file', pageCount: 9, storageKey: 'reader-storage' }),
+      makePdfBlob('%PDF reader'),
+      makeProgress({ fileId: 'reader-file' }),
+    );
+
+    const { unmount } = render(<ProgressProbe fileId="reader-file" />);
+    await screen.findByText('loading');
+    await waitFor(() => expect(loadingTaskDestroyMock).not.toHaveBeenCalled());
+
+    unmount();
+
+    expect(loadingTaskDestroyMock).toHaveBeenCalledTimes(1);
+    expect(pdfDestroyMock).not.toHaveBeenCalled();
   });
 
   it('saves progress when the active page changes after debounce', async () => {

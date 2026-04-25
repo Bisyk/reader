@@ -17,6 +17,7 @@ function numericScale(scale: ReaderScale): number {
 export function PdfCanvasPage({ pageNumber, pdf, scale }: PdfCanvasPageProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [isRendering, setIsRendering] = useState(true);
+  const [renderError, setRenderError] = useState<string | null>(null);
 
   useEffect(() => {
     let isActive = true;
@@ -30,6 +31,7 @@ export function PdfCanvasPage({ pageNumber, pdf, scale }: PdfCanvasPageProps) {
       }
 
       setIsRendering(true);
+      setRenderError(null);
 
       try {
         const page = await pdf.getPage(pageNumber);
@@ -65,6 +67,9 @@ export function PdfCanvasPage({ pageNumber, pdf, scale }: PdfCanvasPageProps) {
       } catch (error) {
         if (isActive && !(error instanceof Error && error.name === 'RenderingCancelledException')) {
           setIsRendering(false);
+          setRenderError(
+            `We could not render page ${pageNumber}. Try another page or reopen the reader.`,
+          );
         }
       }
     }
@@ -84,6 +89,11 @@ export function PdfCanvasPage({ pageNumber, pdf, scale }: PdfCanvasPageProps) {
       {isRendering ? (
         <p className="text-sm text-[hsl(var(--text-secondary))]" role="status">
           Rendering page {pageNumber}...
+        </p>
+      ) : null}
+      {renderError ? (
+        <p className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-950" role="alert">
+          {renderError}
         </p>
       ) : null}
       <canvas
