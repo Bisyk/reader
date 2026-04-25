@@ -40,6 +40,19 @@ describe('file repository', () => {
     await expect(findFileByHash('missing-hash')).resolves.toBeUndefined();
   });
 
+  it('rejects imports when progress belongs to a different file', async () => {
+    const record = makeFileRecord({ id: 'file-without-progress' });
+    const progress = makeProgress({ fileId: 'orphaned-progress' });
+
+    await expect(saveImportedFile(record, makePdfBlob(), progress)).rejects.toThrow(
+      'Imported file progress must match the file id',
+    );
+
+    await expect(getFileById(record.id)).resolves.toBeUndefined();
+    await expect(getPdfBlob(record.storageKey)).resolves.toBeUndefined();
+    await expect(getProgress(progress.fileId)).resolves.toBeUndefined();
+  });
+
   it('deletes file data with its blob, progress, and bookmarks', async () => {
     const record = makeFileRecord();
     const progress = makeProgress({ fileId: record.id });

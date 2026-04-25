@@ -46,4 +46,26 @@ describe('bookmark repository', () => {
     await expect(findBookmarkForPage('file-1', 8)).resolves.toEqual(firstFileBookmark);
     await expect(findBookmarkForPage('file-1', 9)).resolves.toBeUndefined();
   });
+
+  it('prefers the user-created bookmark when a page also has a title-page marker', async () => {
+    const titlePage = makeBookmark({
+      id: 'title-page-marker',
+      fileId: 'file-1',
+      pageNumber: 1,
+      kind: 'title-page',
+      label: 'Title page',
+    });
+    const userBookmark = makeBookmark({
+      id: 'user-bookmark',
+      fileId: 'file-1',
+      pageNumber: 1,
+      kind: 'bookmark',
+      label: 'User bookmark',
+    });
+
+    await upsertBookmark(titlePage);
+    await upsertBookmark(userBookmark);
+
+    await expect(findBookmarkForPage('file-1', 1)).resolves.toEqual(userBookmark);
+  });
 });

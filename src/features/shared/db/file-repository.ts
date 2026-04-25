@@ -6,6 +6,10 @@ export async function saveImportedFile(
   blob: Blob,
   progress: ReadingProgress,
 ): Promise<void> {
+  if (progress.fileId !== record.id) {
+    throw new Error('Imported file progress must match the file id');
+  }
+
   await db.transaction('rw', db.files, db.pdfBlobs, db.progress, async () => {
     await db.files.put(record);
     await db.pdfBlobs.put({ storageKey: record.storageKey, blob });

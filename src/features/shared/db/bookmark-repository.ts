@@ -23,7 +23,13 @@ export async function findBookmarkForPage(
   fileId: string,
   pageNumber: number,
 ): Promise<Bookmark | undefined> {
-  return db.bookmarks.where('[fileId+pageNumber]').equals([fileId, pageNumber]).first();
+  return (
+    (await db.bookmarks
+      .where('[fileId+pageNumber+kind]')
+      .equals([fileId, pageNumber, 'bookmark'])
+      .first()) ??
+    db.bookmarks.where('[fileId+pageNumber+kind]').equals([fileId, pageNumber, 'title-page']).first()
+  );
 }
 
 export async function upsertBookmark(bookmark: Bookmark): Promise<void> {
