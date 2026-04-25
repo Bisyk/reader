@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const getDocument = vi.hoisted(() => vi.fn());
 
@@ -11,6 +11,10 @@ vi.mock('./pdfjs', () => ({
 import { extractPdfMetadata } from './pdf-metadata';
 
 describe('extractPdfMetadata', () => {
+  beforeEach(() => {
+    getDocument.mockReset();
+  });
+
   it('returns page count and title from PDF.js metadata', async () => {
     const destroy = vi.fn().mockResolvedValue(undefined);
     const getMetadata = vi.fn().mockResolvedValue({
@@ -53,5 +57,20 @@ describe('extractPdfMetadata', () => {
       ok: false,
       reason: 'corrupt-or-encrypted',
     });
+  });
+
+  it('destroys the PDF.js loading task when loading rejects', async () => {
+    const destroy = vi.fn().mockResolvedValue(undefined);
+
+    getDocument.mockReturnValue({
+      promise: Promise.reject(new Error('Unable to load PDF')),
+      destroy,
+    });
+
+    await expect(extractPdfMetadata(new Blob(['not a pdf']))).resolves.toEqual({
+      ok: false,
+      reason: 'corrupt-or-encrypted',
+    });
+    expect(destroy).toHaveBeenCalledOnce();
   });
 });
