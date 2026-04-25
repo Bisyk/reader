@@ -30,6 +30,13 @@ type FileDetailState =
       file: null;
       progress: null;
       bookmarks: Bookmark[];
+    }
+  | {
+      status: 'error';
+      file: null;
+      progress: null;
+      bookmarks: Bookmark[];
+      message: string;
     };
 
 async function readFileDetail(fileId: string): Promise<FileDetailState> {
@@ -71,6 +78,7 @@ function progressPercent(progress: ReadingProgress | null, pageCount: number): n
 }
 
 export function FileDetailView({ fileId }: FileDetailViewProps) {
+  const [actionError, setActionError] = useState<string | null>(null);
   const [state, setState] = useState<FileDetailState>({
     status: 'loading',
     file: null,
@@ -79,17 +87,41 @@ export function FileDetailView({ fileId }: FileDetailViewProps) {
   });
 
   const refresh = useCallback(async () => {
-    setState(await readFileDetail(fileId));
+    try {
+      setState(await readFileDetail(fileId));
+      setActionError(null);
+    } catch {
+      setState({
+        status: 'error',
+        file: null,
+        progress: null,
+        bookmarks: [],
+        message: 'We could not load this file. Try again from the library.',
+      });
+    }
   }, [fileId]);
 
   useEffect(() => {
     let isActive = true;
 
-    void readFileDetail(fileId).then((nextState) => {
-      if (isActive) {
-        setState(nextState);
-      }
-    });
+    void readFileDetail(fileId)
+      .then((nextState) => {
+        if (isActive) {
+          setState(nextState);
+          setActionError(null);
+        }
+      })
+      .catch(() => {
+        if (isActive) {
+          setState({
+            status: 'error',
+            file: null,
+            progress: null,
+            bookmarks: [],
+            message: 'We could not load this file. Try again from the library.',
+          });
+        }
+      });
 
     return () => {
       isActive = false;
@@ -117,6 +149,18 @@ export function FileDetailView({ fileId }: FileDetailViewProps) {
     );
   }
 
+  if (state.status === 'error') {
+    return (
+      <section
+        className="w-full rounded-[2rem] border border-red-200 bg-red-50 p-6 text-red-950 shadow-sm"
+        role="alert"
+      >
+        <h1 className="text-3xl font-semibold tracking-[-0.04em]">File detail unavailable</h1>
+        <p className="mt-3 text-sm leading-6">{state.message}</p>
+      </section>
+    );
+  }
+
   const { bookmarks, file, progress } = state;
   const currentPage = progress ? Math.min(Math.max(progress.currentPage, 1), file.pageCount) : 1;
 
@@ -134,8 +178,22 @@ export function FileDetailView({ fileId }: FileDetailViewProps) {
             {file.originalFileName}
           </p>
         </div>
-        <FileActions fileId={file.id} fileName={file.name} onRenamed={refresh} />
+        <FileActions
+          fileId={file.id}
+          fileName={file.name}
+          onActionError={setActionError}
+          onRenamed={refresh}
+        />
       </div>
+
+      {actionError ? (
+        <p
+          className="mt-6 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-950"
+          role="alert"
+        >
+          {actionError}
+        </p>
+      ) : null}
 
       <div className="mt-8 grid gap-4 md:grid-cols-2">
         <dl className="rounded-[1.5rem] border border-[hsl(var(--border-soft))] bg-[hsl(var(--surface-reader))] p-5">

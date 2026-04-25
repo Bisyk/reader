@@ -1,8 +1,10 @@
-import * as pdfjsLib from 'pdfjs-dist';
-
 let configured = false;
+let pdfJsPromise: Promise<typeof import('pdfjs-dist')> | null = null;
 
-export function getPdfJs() {
+export async function getPdfJs() {
+  pdfJsPromise ??= import('pdfjs-dist');
+  const pdfjsLib = await pdfJsPromise;
+
   if (!configured) {
     pdfjsLib.GlobalWorkerOptions.workerSrc = new URL(
       'pdfjs-dist/build/pdf.worker.mjs',

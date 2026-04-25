@@ -8,10 +8,11 @@ import { deleteFileCascade, renameFile } from '@/features/shared/db/file-reposit
 type FileActionsProps = {
   fileId: string;
   fileName: string;
+  onActionError(message: string): void;
   onRenamed(): Promise<void>;
 };
 
-export function FileActions({ fileId, fileName, onRenamed }: FileActionsProps) {
+export function FileActions({ fileId, fileName, onActionError, onRenamed }: FileActionsProps) {
   const router = useRouter();
   const [isWorking, setIsWorking] = useState(false);
 
@@ -26,6 +27,8 @@ export function FileActions({ fileId, fileName, onRenamed }: FileActionsProps) {
     try {
       await renameFile(fileId, nextName);
       await onRenamed();
+    } catch {
+      onActionError('We could not rename this PDF. Try again.');
     } finally {
       setIsWorking(false);
     }
@@ -40,6 +43,8 @@ export function FileActions({ fileId, fileName, onRenamed }: FileActionsProps) {
     try {
       await deleteFileCascade(fileId);
       router.push('/');
+    } catch {
+      onActionError('We could not delete this PDF. Try again.');
     } finally {
       setIsWorking(false);
     }

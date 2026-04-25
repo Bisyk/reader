@@ -11,7 +11,8 @@ type PdfInfo = {
 export async function extractPdfMetadata(file: Blob): Promise<PdfMetadataResult> {
   try {
     const arrayBuffer = await file.arrayBuffer();
-    const loadingTask = getPdfJs().getDocument({ data: new Uint8Array(arrayBuffer) });
+    const pdfjs = await getPdfJs();
+    const loadingTask = pdfjs.getDocument({ data: new Uint8Array(arrayBuffer) });
     const pdf = await loadingTask.promise.catch(async () => {
       await loadingTask.destroy();
       throw new Error('PDF loading failed');

@@ -6,7 +6,7 @@ import { FileListItem } from './file-list-item';
 import { useLibrary } from '../hooks/use-library';
 
 export function LibraryView() {
-  const { continueFile, files, isLoading, search, setSearch } = useLibrary();
+  const { continueFile, error, files, isLoading, refresh, search, setSearch } = useLibrary();
   const showGlobalImportAction =
     !isLoading && (continueFile !== null || files.length > 0 || search.trim().length > 0);
 
@@ -14,6 +14,29 @@ export function LibraryView() {
     return (
       <section className="w-full rounded-[2rem] border border-[hsl(var(--border-soft))] bg-[hsl(var(--surface-panel))] p-6 shadow-sm">
         <p className="text-sm text-[hsl(var(--text-secondary))]">Loading library...</p>
+      </section>
+    );
+  }
+
+  if (error) {
+    return (
+      <section
+        className="w-full rounded-[2rem] border border-red-200 bg-red-50 p-6 text-red-950 shadow-sm"
+        role="alert"
+      >
+        <h1 className="text-2xl font-semibold tracking-[-0.03em]">
+          Local library unavailable
+        </h1>
+        <p className="mt-3 max-w-2xl text-sm leading-6">{error}</p>
+        <button
+          className="mt-5 inline-flex min-h-11 items-center justify-center rounded-full bg-red-900 px-5 text-sm font-semibold text-white transition-colors hover:bg-red-800"
+          onClick={() => {
+            void refresh();
+          }}
+          type="button"
+        >
+          Try again
+        </button>
       </section>
     );
   }

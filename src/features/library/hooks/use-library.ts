@@ -15,6 +15,7 @@ import {
 export interface LibraryState {
   files: LibraryFileSummary[];
   continueFile: LibraryFileSummary | null;
+  error: string | null;
   isLoading: boolean;
   search: string;
   setSearch(search: string): void;
@@ -34,25 +35,42 @@ async function readLibrarySummaries(): Promise<LibraryFileSummary[]> {
 
 export function useLibrary(): LibraryState {
   const [allFiles, setAllFiles] = useState<LibraryFileSummary[]>([]);
+  const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [search, setSearchState] = useState('');
 
   const refresh = useCallback(async () => {
-    setAllFiles(await readLibrarySummaries());
-    setIsLoading(false);
+    try {
+      setAllFiles(await readLibrarySummaries());
+      setError(null);
+    } catch {
+      setError('We could not load your local library. Try again or check browser storage access.');
+    } finally {
+      setIsLoading(false);
+    }
   }, []);
 
   useEffect(() => {
     let isActive = true;
 
-    void readLibrarySummaries().then((summaries) => {
-      if (!isActive) {
-        return;
-      }
+    void readLibrarySummaries()
+      .then((summaries) => {
+        if (!isActive) {
+          return;
+        }
 
-      setAllFiles(summaries);
-      setIsLoading(false);
-    });
+        setAllFiles(summaries);
+        setError(null);
+        setIsLoading(false);
+      })
+      .catch(() => {
+        if (!isActive) {
+          return;
+        }
+
+        setError('We could not load your local library. Try again or check browser storage access.');
+        setIsLoading(false);
+      });
 
     return () => {
       isActive = false;
@@ -71,6 +89,7 @@ export function useLibrary(): LibraryState {
   return {
     files,
     continueFile,
+    error,
     isLoading,
     search,
     setSearch,
