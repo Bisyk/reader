@@ -1,10 +1,10 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { listBookmarks } from '@/features/shared/db/bookmark-repository';
 import { getFileById } from '@/features/shared/db/file-repository';
 import { getProgress } from '@/features/shared/db/progress-repository';
-import type { Bookmark, FileRecord, ReadingProgress } from '@/features/shared/db/schema';
+import type { FileRecord, ReadingProgress } from '@/features/shared/db/schema';
+import { BookmarkList } from '@/features/bookmarks/components/bookmark-list';
 import { formatFileDate } from '@/features/library/library-selectors';
 import { FileActions } from './file-actions';
 
@@ -17,44 +17,38 @@ type FileDetailState =
       status: 'loading';
       file: null;
       progress: null;
-      bookmarks: Bookmark[];
     }
   | {
       status: 'ready';
       file: FileRecord;
       progress: ReadingProgress | null;
-      bookmarks: Bookmark[];
     }
   | {
       status: 'missing';
       file: null;
       progress: null;
-      bookmarks: Bookmark[];
     }
   | {
       status: 'error';
       file: null;
       progress: null;
-      bookmarks: Bookmark[];
       message: string;
     };
 
 async function readFileDetail(fileId: string): Promise<FileDetailState> {
-  const [file, progress, bookmarks] = await Promise.all([
+  const [file, progress] = await Promise.all([
     getFileById(fileId),
     getProgress(fileId),
-    listBookmarks(fileId),
   ]);
 
   if (!file) {
-    return { status: 'missing', file: null, progress: null, bookmarks: [] };
+    return { status: 'missing', file: null, progress: null };
   }
 
   return {
     status: 'ready',
     file,
     progress: progress ?? null,
-    bookmarks,
   };
 }
 
@@ -83,7 +77,6 @@ export function FileDetailView({ fileId }: FileDetailViewProps) {
     status: 'loading',
     file: null,
     progress: null,
-    bookmarks: [],
   });
 
   const refresh = useCallback(async () => {
@@ -95,7 +88,6 @@ export function FileDetailView({ fileId }: FileDetailViewProps) {
         status: 'error',
         file: null,
         progress: null,
-        bookmarks: [],
         message: 'We could not load this file. Try again from the library.',
       });
     }
@@ -117,7 +109,6 @@ export function FileDetailView({ fileId }: FileDetailViewProps) {
             status: 'error',
             file: null,
             progress: null,
-            bookmarks: [],
             message: 'We could not load this file. Try again from the library.',
           });
         }
@@ -161,7 +152,7 @@ export function FileDetailView({ fileId }: FileDetailViewProps) {
     );
   }
 
-  const { bookmarks, file, progress } = state;
+  const { file, progress } = state;
   const currentPage = progress ? Math.min(Math.max(progress.currentPage, 1), file.pageCount) : 1;
 
   return (
@@ -219,22 +210,9 @@ export function FileDetailView({ fileId }: FileDetailViewProps) {
         <h2 className="text-2xl font-semibold tracking-[-0.03em] text-[hsl(var(--text-primary))]">
           Bookmarks
         </h2>
-        {bookmarks.length > 0 ? (
-          <ul className="mt-4 divide-y divide-[hsl(var(--border-soft))] rounded-[1.5rem] border border-[hsl(var(--border-soft))]">
-            {bookmarks.map((bookmark) => (
-              <li className="p-4 text-sm text-[hsl(var(--text-secondary))]" key={bookmark.id}>
-                <span className="font-medium text-[hsl(var(--text-primary))]">
-                  {bookmark.label}
-                </span>{' '}
-                on page {bookmark.pageNumber}
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="mt-3 rounded-[1.5rem] border border-dashed border-[hsl(var(--border-soft))] p-5 text-sm text-[hsl(var(--text-secondary))]">
-            No bookmarks yet.
-          </p>
-        )}
+        <div className="mt-4">
+          <BookmarkList fileId={file.id} scope="file" />
+        </div>
       </section>
     </section>
   );

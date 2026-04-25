@@ -1,6 +1,9 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { upsertBookmark } from '@/features/shared/db/bookmark-repository';
+import { resetDatabase } from '@/features/shared/tests/db-test-utils';
+import { makeBookmark } from '@/features/shared/tests/file-factories';
 import { ReaderToolbar } from './reader-toolbar';
 
 function renderToolbar(
@@ -27,6 +30,10 @@ function renderToolbar(
 }
 
 describe('ReaderToolbar', () => {
+  beforeEach(async () => {
+    await resetDatabase();
+  });
+
   it('uses arrow and paging keys to navigate when focus is outside an input', async () => {
     const user = userEvent.setup();
     const props = renderToolbar();
@@ -75,5 +82,21 @@ describe('ReaderToolbar', () => {
       scale: 1.5,
       viewMode: 'single-page',
     });
+  });
+
+  it('shows active bookmark state for the current page', async () => {
+    await upsertBookmark(
+      makeBookmark({
+        id: 'current-page-bookmark',
+        fileId: 'reader-file',
+        pageNumber: 3,
+      }),
+    );
+
+    renderToolbar();
+
+    expect(
+      await screen.findByRole('button', { name: /bookmark page 3/i, pressed: true }),
+    ).toBeInTheDocument();
   });
 });

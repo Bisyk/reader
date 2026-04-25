@@ -3,6 +3,7 @@
 import { useCallback } from 'react';
 import type { ReaderScale, ViewMode } from '@/features/shared/db/schema';
 import { Button, ButtonLink } from '@/features/shared/components/button';
+import { BookmarkButton } from '@/features/bookmarks/components/bookmark-button';
 import { useReaderKeyboard } from '../hooks/use-reader-keyboard';
 import { PageNavigator } from './page-navigator';
 
@@ -72,13 +73,11 @@ export function ReaderToolbar({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <Button
-            aria-label={`Bookmark page ${currentPage}`}
-            onClick={handleBookmark}
-            variant="secondary"
-          >
-            Bookmark
-          </Button>
+          <BookmarkButton
+            fileId={fileId}
+            onBookmarkClick={handleBookmark}
+            pageNumber={currentPage}
+          />
           <Button
             aria-label="Previous page"
             disabled={currentPage <= 1}
