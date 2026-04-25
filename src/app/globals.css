@@ -1,0 +1,29 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --surface-app: 42 33% 96%;
+  --surface-panel: 40 33% 99%;
+  --surface-reader: 36 25% 92%;
+  --text-primary: 25 25% 12%;
+  --text-secondary: 26 12% 34%;
+  --text-muted: 28 9% 48%;
+  --accent: 28 84% 42%;
+  --border-soft: 32 18% 82%;
+}
+
+html {
+  color-scheme: light;
+}
+
+body {
+  min-height: 100vh;
+  background: hsl(var(--surface-app));
+  color: hsl(var(--text-primary));
+}
+
+:focus-visible {
+  outline: 3px solid hsl(var(--accent));
+  outline-offset: 3px;
+}
