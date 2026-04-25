@@ -12,39 +12,50 @@ type BookmarkButtonProps = {
   onBookmarkClick?(): void;
 };
 
+type ActiveBookmark = {
+  id: string;
+  key: string;
+} | null;
+
+function bookmarkKey(fileId: string, pageNumber: number): string {
+  return `${fileId}:${pageNumber}`;
+}
+
 export function BookmarkButton({ fileId, onBookmarkClick, pageNumber }: BookmarkButtonProps) {
-  const [existingBookmarkId, setExistingBookmarkId] = useState<string | null>(null);
+  const currentKey = bookmarkKey(fileId, pageNumber);
+  const [activeBookmark, setActiveBookmark] = useState<ActiveBookmark>(null);
   const [isBusy, setIsBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const lookupRequestId = useRef(0);
-  const currentBookmarkKey = useRef({ fileId, pageNumber });
+  const lookupTokensByKey = useRef(new Map<string, symbol>());
+  const currentBookmarkKey = useRef(currentKey);
+  const existingBookmarkId =
+    activeBookmark?.key === currentKey ? activeBookmark.id : null;
 
   useEffect(() => {
-    currentBookmarkKey.current = { fileId, pageNumber };
-  }, [fileId, pageNumber]);
+    currentBookmarkKey.current = currentKey;
+  }, [currentKey]);
 
   const refreshBookmark = useCallback(async () => {
-    const requestId = ++lookupRequestId.current;
-    const requestedKey = { fileId, pageNumber };
+    const requestKey = bookmarkKey(fileId, pageNumber);
+    const requestToken = Symbol(requestKey);
+    lookupTokensByKey.current.set(requestKey, requestToken);
 
     try {
       const bookmark = await findBookmarkForPage(fileId, pageNumber);
 
       if (
-        requestId === lookupRequestId.current &&
-        currentBookmarkKey.current.fileId === requestedKey.fileId &&
-        currentBookmarkKey.current.pageNumber === requestedKey.pageNumber
+        lookupTokensByKey.current.get(requestKey) === requestToken &&
+        currentBookmarkKey.current === requestKey
       ) {
-        setExistingBookmarkId(bookmark?.id ?? null);
+        setActiveBookmark(bookmark ? { id: bookmark.id, key: requestKey } : null);
         setError(null);
       }
     } catch {
       if (
-        requestId === lookupRequestId.current &&
-        currentBookmarkKey.current.fileId === requestedKey.fileId &&
-        currentBookmarkKey.current.pageNumber === requestedKey.pageNumber
+        lookupTokensByKey.current.get(requestKey) === requestToken &&
+        currentBookmarkKey.current === requestKey
       ) {
-        setExistingBookmarkId(null);
+        setActiveBookmark(null);
         setError('Could not check bookmark state.');
       }
     }
@@ -52,18 +63,28 @@ export function BookmarkButton({ fileId, onBookmarkClick, pageNumber }: Bookmark
 
   useEffect(() => {
     let isActive = true;
-    const requestId = ++lookupRequestId.current;
+    const requestKey = bookmarkKey(fileId, pageNumber);
+    const requestToken = Symbol(requestKey);
+    lookupTokensByKey.current.set(requestKey, requestToken);
 
     void findBookmarkForPage(fileId, pageNumber)
       .then((bookmark) => {
-        if (isActive && requestId === lookupRequestId.current) {
-          setExistingBookmarkId(bookmark?.id ?? null);
+        if (
+          isActive &&
+          lookupTokensByKey.current.get(requestKey) === requestToken &&
+          currentBookmarkKey.current === requestKey
+        ) {
+          setActiveBookmark(bookmark ? { id: bookmark.id, key: requestKey } : null);
           setError(null);
         }
       })
       .catch(() => {
-        if (isActive && requestId === lookupRequestId.current) {
-          setExistingBookmarkId(null);
+        if (
+          isActive &&
+          lookupTokensByKey.current.get(requestKey) === requestToken &&
+          currentBookmarkKey.current === requestKey
+        ) {
+          setActiveBookmark(null);
           setError('Could not check bookmark state.');
         }
       });
