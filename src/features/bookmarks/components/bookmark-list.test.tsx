@@ -85,9 +85,10 @@ describe('BookmarkList', () => {
     render(<BookmarkList scope="global" />);
 
     const item = await screen.findByRole('listitem', { name: /important table/i });
-    expect(within(item).getByRole('link', { name: /open bookmark/i })).toHaveAttribute(
-      'href',
-      '/reader/reader-file?page=8',
-    );
+    expect(
+      within(item).getByRole('link', {
+        name: 'Open bookmark Important table in Reader Notes on page 8',
+      }),
+    ).toHaveAttribute('href', '/reader/reader-file?page=8');
   });
 });

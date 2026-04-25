@@ -1,15 +1,22 @@
-'use client';
+import { ReaderPageClient } from './reader-page-client';
 
-import dynamic from 'next/dynamic';
-import { useParams } from 'next/navigation';
+type ReaderPageProps = {
+  params: Promise<{ fileId: string }>;
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
+};
 
-const PdfReaderClient = dynamic(
-  () => import('@/features/reader/components/pdf-reader-client').then((mod) => mod.PdfReaderClient),
-  { ssr: false },
-);
+export function parseReaderInitialPage(page: string | string[] | undefined): number | null {
+  if (typeof page !== 'string' || !/^\d+$/.test(page)) {
+    return null;
+  }
 
-export default function ReaderPage() {
-  const { fileId } = useParams<{ fileId: string }>();
+  const parsedPage = Number(page);
 
-  return <PdfReaderClient fileId={fileId} />;
+  return parsedPage > 0 ? parsedPage : null;
+}
+
+export default async function ReaderPage({ params, searchParams }: ReaderPageProps) {
+  const [{ fileId }, query] = await Promise.all([params, searchParams]);
+
+  return <ReaderPageClient fileId={fileId} initialPage={parseReaderInitialPage(query.page)} />;
 }

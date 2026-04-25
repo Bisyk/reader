@@ -9,13 +9,14 @@ import { ReaderToolbar, type BookmarkActionState } from './reader-toolbar';
 
 type PdfReaderClientProps = {
   fileId: string;
+  initialPage?: number | null;
 };
 
 function clampPage(page: number, pageCount: number): number {
   return Math.min(Math.max(page, 1), Math.max(pageCount, 1));
 }
 
-export function PdfReaderClient({ fileId }: PdfReaderClientProps) {
+export function PdfReaderClient({ fileId, initialPage = null }: PdfReaderClientProps) {
   const documentState = useReaderDocument(fileId);
   const [pageOverride, setPageOverride] = useState<{ fileId: string; value: number } | null>(null);
   const [scaleOverride, setScaleOverride] = useState<{ fileId: string; value: ReaderScale } | null>(
@@ -31,7 +32,11 @@ export function PdfReaderClient({ fileId }: PdfReaderClientProps) {
       ? clampPage(documentState.progress.currentPage, documentState.file.pageCount)
       : 1;
   const currentPage =
-    pageOverride?.fileId === fileId ? clampPage(pageOverride.value, pageCount) : restoredPage;
+    pageOverride?.fileId === fileId
+      ? clampPage(pageOverride.value, pageCount)
+      : initialPage !== null
+        ? clampPage(initialPage, pageCount)
+        : restoredPage;
   const scale =
     scaleOverride?.fileId === fileId
       ? scaleOverride.value

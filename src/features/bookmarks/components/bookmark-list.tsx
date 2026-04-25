@@ -32,6 +32,12 @@ function sortByCreatedAtDesc(bookmarks: BookmarkListItem[]): BookmarkListItem[] 
   return [...bookmarks].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
 
+function bookmarkLinkLabel(bookmark: BookmarkListItem): string {
+  const fileContext = bookmark.fileName ? ` in ${bookmark.fileName}` : '';
+
+  return `Open bookmark ${bookmark.label}${fileContext} on page ${bookmark.pageNumber}`;
+}
+
 async function loadGlobalBookmarks(): Promise<BookmarkListItem[]> {
   const [bookmarks, files] = await Promise.all([listBookmarks(), listFiles()]);
   const fileNameById = new Map(files.map((file) => [file.id, file.name]));
@@ -132,6 +138,7 @@ export function BookmarkList(props: BookmarkListProps) {
             {bookmark.note ? <p className="mt-1">{bookmark.note}</p> : null}
           </div>
           <Link
+            aria-label={bookmarkLinkLabel(bookmark)}
             className="inline-flex min-h-10 items-center justify-center rounded-full border border-[hsl(var(--border-soft))] px-4 font-semibold text-[hsl(var(--text-primary))] transition-colors hover:bg-[hsl(var(--surface-reader))]"
             href={`/reader/${bookmark.fileId}?page=${bookmark.pageNumber}`}
           >
