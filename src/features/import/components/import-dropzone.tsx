@@ -25,6 +25,10 @@ export function ImportDropzone({ onFilesSelected, disabled = false }: ImportDrop
 
   const selectFiles = useCallback(
     (fileList: FileList | File[]) => {
+      if (disabled) {
+        return;
+      }
+
       const files = Array.from(fileList);
       const rejectedFiles = files.filter((file) => !isPdfFile(file));
       const pdfFiles = files.filter(isPdfFile);
@@ -37,7 +41,7 @@ export function ImportDropzone({ onFilesSelected, disabled = false }: ImportDrop
         onFilesSelected(pdfFiles);
       }
     },
-    [onFilesSelected],
+    [disabled, onFilesSelected],
   );
 
   const handleKeyDown = useCallback(
@@ -52,8 +56,12 @@ export function ImportDropzone({ onFilesSelected, disabled = false }: ImportDrop
 
   const handleDragEnter = useCallback((event: DragEvent<HTMLDivElement>) => {
     event.preventDefault();
+    if (disabled) {
+      return;
+    }
+
     setIsDragging(true);
-  }, []);
+  }, [disabled]);
 
   const handleDragOver = useCallback((event: DragEvent<HTMLDivElement>) => {
     event.preventDefault();
@@ -68,9 +76,13 @@ export function ImportDropzone({ onFilesSelected, disabled = false }: ImportDrop
     (event: DragEvent<HTMLDivElement>) => {
       event.preventDefault();
       setIsDragging(false);
+      if (disabled) {
+        return;
+      }
+
       selectFiles(event.dataTransfer.files);
     },
-    [selectFiles],
+    [disabled, selectFiles],
   );
 
   return (

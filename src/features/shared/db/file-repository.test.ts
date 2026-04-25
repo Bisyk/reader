@@ -40,6 +40,32 @@ describe('file repository', () => {
     await expect(findFileByHash('missing-hash')).resolves.toBeUndefined();
   });
 
+  it('rejects saving a different file with an already stored sha256 hash', async () => {
+    const existingRecord = makeFileRecord({ id: 'existing-file', sha256: 'shared-hash' });
+    const duplicateRecord = makeFileRecord({
+      id: 'duplicate-file',
+      sha256: 'shared-hash',
+      storageKey: 'duplicate-storage-key',
+    });
+
+    await saveImportedFile(
+      existingRecord,
+      makePdfBlob('existing bytes'),
+      makeProgress({ fileId: existingRecord.id }),
+    );
+
+    await expect(
+      saveImportedFile(
+        duplicateRecord,
+        makePdfBlob('duplicate bytes'),
+        makeProgress({ fileId: duplicateRecord.id }),
+      ),
+    ).rejects.toThrow('A file with this sha256 hash already exists: existing-file');
+    await expect(getFileById('duplicate-file')).resolves.toBeUndefined();
+    await expect(getPdfBlob('duplicate-storage-key')).resolves.toBeUndefined();
+    await expect(getProgress('duplicate-file')).resolves.toBeUndefined();
+  });
+
   it('saves import bookmarks in the same operation as the file data', async () => {
     const record = makeFileRecord({ id: 'file-with-title-page' });
     const progress = makeProgress({ fileId: record.id });

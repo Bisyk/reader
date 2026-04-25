@@ -1,6 +1,13 @@
 import { db } from './db';
 import type { Bookmark, FileRecord, ReadingProgress } from './schema';
 
+export class DuplicateFileHashError extends Error {
+  constructor(public readonly existingFileId: string) {
+    super(`A file with this sha256 hash already exists: ${existingFileId}`);
+    this.name = 'DuplicateFileHashError';
+  }
+}
+
 export async function saveImportedFile(
   record: FileRecord,
   blob: Blob,
@@ -12,6 +19,12 @@ export async function saveImportedFile(
   }
 
   await db.transaction('rw', db.files, db.pdfBlobs, db.progress, db.bookmarks, async () => {
+    const existingFile = await db.files.where('sha256').equals(record.sha256).first();
+
+    if (existingFile && existingFile.id !== record.id) {
+      throw new DuplicateFileHashError(existingFile.id);
+    }
+
     await db.files.put(record);
     await db.pdfBlobs.put({ storageKey: record.storageKey, blob });
     await db.progress.put(progress);

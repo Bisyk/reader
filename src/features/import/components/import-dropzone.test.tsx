@@ -50,6 +50,17 @@ describe('ImportDropzone', () => {
     expect(dropzone).toHaveTextContent('Drag PDFs here');
   });
 
+  it('ignores dropped files when disabled', () => {
+    const onFilesSelected = vi.fn();
+    render(<ImportDropzone disabled onFilesSelected={onFilesSelected} />);
+
+    fireEvent.drop(screen.getByRole('button', { name: /import pdf files/i }), {
+      dataTransfer: { files: [makeFile('disabled.pdf')] },
+    });
+
+    expect(onFilesSelected).not.toHaveBeenCalled();
+  });
+
   it('shows an inline error summary for unsupported files', async () => {
     const onFilesSelected = vi.fn();
     render(<ImportDropzone onFilesSelected={onFilesSelected} />);

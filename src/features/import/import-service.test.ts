@@ -63,6 +63,62 @@ describe('importPdfFiles', () => {
     expect(mockExtractPdfMetadata).not.toHaveBeenCalled();
   });
 
+  it('returns a failed result for an unexpected per-file failure and continues importing later files', async () => {
+    vi.spyOn(crypto, 'randomUUID')
+      .mockReturnValueOnce('second-file-id')
+      .mockReturnValueOnce('second-storage-key')
+      .mockReturnValueOnce('second-bookmark-id');
+    mockHashFile.mockRejectedValueOnce(new Error('hashing unavailable')).mockResolvedValueOnce('second-hash');
+
+    const results = await importPdfFiles([makeFile('broken.pdf'), makeFile('second.pdf')]);
+
+    expect(results).toEqual([
+      {
+        fileName: 'broken.pdf',
+        status: 'failed',
+        fileId: null,
+        existingFileId: null,
+        message: 'Import failed: hashing unavailable',
+      },
+      {
+        fileName: 'second.pdf',
+        status: 'stored',
+        fileId: 'second-file-id',
+        existingFileId: null,
+        message: 'Imported Metadata Title.',
+      },
+    ]);
+    await expect(getFileById('second-file-id')).resolves.toMatchObject({
+      sha256: 'second-hash',
+      originalFileName: 'second.pdf',
+    });
+  });
+
+  it('maps an atomic duplicate save rejection to duplicate status with the existing file id', async () => {
+    const existingFile = makeFileRecord({ id: 'race-existing-file', sha256: 'race-hash' });
+    vi.spyOn(crypto, 'randomUUID')
+      .mockReturnValueOnce('race-new-file')
+      .mockReturnValueOnce('race-new-storage')
+      .mockReturnValueOnce('race-new-bookmark');
+    mockHashFile.mockResolvedValue('race-hash');
+    mockExtractPdfMetadata.mockImplementationOnce(async () => {
+      await saveImportedFile(existingFile, makePdfBlob(), makeProgress({ fileId: existingFile.id }));
+
+      return { ok: true, pageCount: 3, title: 'Race Title' };
+    });
+
+    const [result] = await importPdfFiles([makeFile('race.pdf')]);
+
+    expect(result).toEqual({
+      fileName: 'race.pdf',
+      status: 'duplicate',
+      fileId: null,
+      existingFileId: 'race-existing-file',
+      message: 'This PDF is already in your library.',
+    });
+    await expect(getFileById('race-new-file')).resolves.toBeUndefined();
+  });
+
   it('does not create file data when PDF metadata extraction fails', async () => {
     mockHashFile.mockResolvedValue('corrupt-hash');
     mockExtractPdfMetadata.mockResolvedValue({ ok: false, reason: 'corrupt-or-encrypted' });
