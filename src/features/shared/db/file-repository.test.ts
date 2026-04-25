@@ -40,6 +40,23 @@ describe('file repository', () => {
     await expect(findFileByHash('missing-hash')).resolves.toBeUndefined();
   });
 
+  it('saves import bookmarks in the same operation as the file data', async () => {
+    const record = makeFileRecord({ id: 'file-with-title-page' });
+    const progress = makeProgress({ fileId: record.id });
+    const titlePage = makeBookmark({
+      id: 'title-page-bookmark',
+      fileId: record.id,
+      kind: 'title-page',
+      label: 'Title page',
+    });
+
+    await saveImportedFile(record, makePdfBlob(), progress, [titlePage]);
+
+    await expect(getFileById(record.id)).resolves.toEqual(record);
+    await expect(getProgress(record.id)).resolves.toEqual(progress);
+    await expect(listBookmarks(record.id)).resolves.toEqual([titlePage]);
+  });
+
   it('rejects imports when progress belongs to a different file', async () => {
     const record = makeFileRecord({ id: 'file-without-progress' });
     const progress = makeProgress({ fileId: 'orphaned-progress' });

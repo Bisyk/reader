@@ -1,19 +1,23 @@
 import { db } from './db';
-import type { FileRecord, ReadingProgress } from './schema';
+import type { Bookmark, FileRecord, ReadingProgress } from './schema';
 
 export async function saveImportedFile(
   record: FileRecord,
   blob: Blob,
   progress: ReadingProgress,
+  bookmarks: Bookmark[] = [],
 ): Promise<void> {
   if (progress.fileId !== record.id) {
     throw new Error('Imported file progress must match the file id');
   }
 
-  await db.transaction('rw', db.files, db.pdfBlobs, db.progress, async () => {
+  await db.transaction('rw', db.files, db.pdfBlobs, db.progress, db.bookmarks, async () => {
     await db.files.put(record);
     await db.pdfBlobs.put({ storageKey: record.storageKey, blob });
     await db.progress.put(progress);
+    if (bookmarks.length > 0) {
+      await db.bookmarks.bulkPut(bookmarks);
+    }
   });
 }
 
