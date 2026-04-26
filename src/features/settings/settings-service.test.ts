@@ -38,4 +38,20 @@ describe('settings service', () => {
       reducedMotion: true,
     });
   });
+
+  it('merges overlapping partial updates without clobbering earlier changes', async () => {
+    await Promise.all([
+      updateSettings({ theme: 'dark' }),
+      updateSettings({ reducedMotion: true }),
+    ]);
+
+    await expect(getAppSettings()).resolves.toEqual({
+      id: 'default',
+      theme: 'dark',
+      defaultViewMode: 'continuous',
+      defaultScale: 'fit-width',
+      autoBookmarkFirstPage: true,
+      reducedMotion: true,
+    });
+  });
 });

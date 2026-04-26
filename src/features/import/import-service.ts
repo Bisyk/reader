@@ -78,6 +78,7 @@ export async function importPdfFiles(files: File[]): Promise<ImportResult[]> {
       const storageKey = crypto.randomUUID();
       const now = new Date().toISOString();
       const name = metadata.title ?? stripPdfExtension(file.name);
+      const settings = await getSettings();
       const record: FileRecord = {
         id: fileId,
         sha256,
@@ -95,11 +96,10 @@ export async function importPdfFiles(files: File[]): Promise<ImportResult[]> {
         fileId,
         currentPage: 1,
         scrollOffset: null,
-        scale: 'fit-width',
-        viewMode: 'single-page',
+        scale: settings.defaultScale,
+        viewMode: settings.defaultViewMode,
         updatedAt: now,
       };
-      const settings = await getSettings();
       const bookmarks: Bookmark[] = settings.autoBookmarkFirstPage
         ? [
             {

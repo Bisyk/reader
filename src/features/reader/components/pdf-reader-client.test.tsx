@@ -1,12 +1,22 @@
 import { render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { saveImportedFile } from '@/features/shared/db/file-repository';
+import { db } from '@/features/shared/db/db';
+import { saveSettings } from '@/features/shared/db/settings-repository';
 import { resetDatabase } from '@/features/shared/tests/db-test-utils';
 import { makeFileRecord, makePdfBlob, makeProgress } from '@/features/shared/tests/file-factories';
 import { PdfReaderClient } from './pdf-reader-client';
 
 vi.mock('./pdf-canvas-page', () => ({
   PdfCanvasPage: ({ pageNumber }: { pageNumber: number }) => <p>Rendered page {pageNumber}</p>,
+}));
+
+vi.mock('./reader-toolbar', () => ({
+  ReaderToolbar: ({ scale, viewMode }: { scale: unknown; viewMode: string }) => (
+    <p>
+      Toolbar scale {String(scale)} view {viewMode}
+    </p>
+  ),
 }));
 
 vi.mock('@/features/shared/pdf/pdfjs', () => ({
@@ -50,5 +60,26 @@ describe('PdfReaderClient', () => {
     render(<PdfReaderClient fileId="reader-file" initialPage={99} />);
 
     expect(await screen.findByText('Rendered page 12')).toBeInTheDocument();
+  });
+
+  it('uses reader defaults from settings when saved progress is missing', async () => {
+    await saveSettings({
+      id: 'default',
+      theme: 'system',
+      defaultViewMode: 'continuous',
+      defaultScale: 'fit-page',
+      autoBookmarkFirstPage: true,
+      reducedMotion: false,
+    });
+    await saveImportedFile(
+      makeFileRecord({ id: 'reader-file', pageCount: 12, storageKey: 'reader-storage' }),
+      makePdfBlob('%PDF reader'),
+      makeProgress({ fileId: 'reader-file' }),
+    );
+    await db.progress.delete('reader-file');
+
+    render(<PdfReaderClient fileId="reader-file" />);
+
+    expect(await screen.findByText('Toolbar scale fit-page view continuous')).toBeInTheDocument();
   });
 });

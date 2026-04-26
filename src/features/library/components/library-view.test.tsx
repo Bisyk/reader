@@ -1,8 +1,9 @@
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it } from 'vitest';
-import { saveImportedFile } from '@/features/shared/db/file-repository';
-import { upsertBookmark } from '@/features/shared/db/bookmark-repository';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { listBookmarks, upsertBookmark } from '@/features/shared/db/bookmark-repository';
+import { getFileById, getPdfBlob, saveImportedFile } from '@/features/shared/db/file-repository';
+import { getProgress } from '@/features/shared/db/progress-repository';
 import { resetDatabase } from '@/features/shared/tests/db-test-utils';
 import { makeBookmark, makeFileRecord, makePdfBlob, makeProgress } from '@/features/shared/tests/file-factories';
 import { LibraryView } from './library-view';
@@ -114,6 +115,7 @@ describe('LibraryView', () => {
       'href',
       '/files/recent-file',
     );
+    expect(within(recentItem).getByRole('button', { name: /delete/i })).toBeInTheDocument();
   });
 
   it('filters the visible file list by search text', async () => {
@@ -146,5 +148,36 @@ describe('LibraryView', () => {
 
     expect(screen.getByText('Architecture Notes')).toBeInTheDocument();
     expect(screen.queryByText('Garden Ideas')).not.toBeInTheDocument();
+  });
+
+  it('confirms and deletes a library file with its local data, then refreshes the list', async () => {
+    const user = userEvent.setup();
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
+    await seedLibraryFile({
+      id: 'delete-file',
+      name: 'Delete Me',
+      originalFileName: 'delete-me.pdf',
+      currentPage: 2,
+      pageCount: 8,
+      importedAt: '2026-04-21T12:00:00.000Z',
+      lastOpenedAt: null,
+      bookmarkCount: 1,
+    });
+
+    render(<LibraryView />);
+
+    const fileItem = await screen.findByRole('listitem', { name: /delete me/i });
+    await user.click(within(fileItem).getByRole('button', { name: /delete/i }));
+
+    expect(confirm).toHaveBeenCalledWith(
+      'Delete "Delete Me"? This removes the PDF, progress, and bookmarks from this browser.',
+    );
+    await waitFor(() =>
+      expect(screen.queryByRole('listitem', { name: /delete me/i })).not.toBeInTheDocument(),
+    );
+    await expect(getFileById('delete-file')).resolves.toBeUndefined();
+    await expect(getPdfBlob('storage-delete-file')).resolves.toBeUndefined();
+    await expect(getProgress('delete-file')).resolves.toBeUndefined();
+    await expect(listBookmarks('delete-file')).resolves.toEqual([]);
   });
 });

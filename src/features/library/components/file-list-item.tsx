@@ -1,15 +1,44 @@
-import { ButtonLink } from '@/features/shared/components/button';
+'use client';
+
+import { useState } from 'react';
+import { Button, ButtonLink } from '@/features/shared/components/button';
+import { deleteFileCascade } from '@/features/shared/db/file-repository';
 import { formatFileDate, type LibraryFileSummary } from '../library-selectors';
 
 type FileListItemProps = {
   file: LibraryFileSummary;
+  onDeleted(): Promise<void>;
 };
 
 function pluralizeBookmarks(count: number): string {
   return `${count} ${count === 1 ? 'bookmark' : 'bookmarks'}`;
 }
 
-export function FileListItem({ file }: FileListItemProps) {
+export function FileListItem({ file, onDeleted }: FileListItemProps) {
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+
+  async function handleDelete() {
+    if (
+      !window.confirm(
+        `Delete "${file.name}"? This removes the PDF, progress, and bookmarks from this browser.`,
+      )
+    ) {
+      return;
+    }
+
+    setIsDeleting(true);
+    setDeleteError(null);
+    try {
+      await deleteFileCascade(file.id);
+      await onDeleted();
+    } catch {
+      setDeleteError('We could not delete this PDF. Try again.');
+    } finally {
+      setIsDeleting(false);
+    }
+  }
+
   return (
     <li
       aria-label={file.name}
@@ -29,8 +58,19 @@ export function FileListItem({ file }: FileListItemProps) {
           <ButtonLink href={`/files/${file.id}`} variant="secondary">
             Details
           </ButtonLink>
+          <Button disabled={isDeleting} onClick={handleDelete} variant="secondary">
+            Delete
+          </Button>
         </div>
       </div>
+      {deleteError ? (
+        <p
+          className="mt-4 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-950"
+          role="alert"
+        >
+          {deleteError}
+        </p>
+      ) : null}
       <div className="mt-5 grid gap-3 text-sm text-[hsl(var(--text-secondary))] sm:grid-cols-2">
         <p>
           <span className="font-semibold text-[hsl(var(--text-primary))]">

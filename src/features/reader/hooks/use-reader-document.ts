@@ -3,7 +3,8 @@
 import { useEffect, useState } from 'react';
 import { getFileById, getPdfBlob, markFileOpened } from '@/features/shared/db/file-repository';
 import { getProgress } from '@/features/shared/db/progress-repository';
-import type { FileRecord, ReadingProgress } from '@/features/shared/db/schema';
+import { getSettings } from '@/features/shared/db/settings-repository';
+import type { AppSettings, FileRecord, ReadingProgress } from '@/features/shared/db/schema';
 import { getPdfJs } from '@/features/shared/pdf/pdfjs';
 
 export type LoadedPdfPage = {
@@ -54,13 +55,13 @@ function clampPage(page: number, pageCount: number): number {
   return Math.min(Math.max(page, 1), Math.max(pageCount, 1));
 }
 
-function defaultProgress(fileId: string): ReadingProgress {
+function defaultProgress(fileId: string, settings: AppSettings): ReadingProgress {
   return {
     fileId,
     currentPage: 1,
     scrollOffset: null,
-    scale: 'fit-width',
-    viewMode: 'single-page',
+    scale: settings.defaultScale,
+    viewMode: settings.defaultViewMode,
     updatedAt: new Date().toISOString(),
   };
 }
@@ -77,9 +78,10 @@ export function useReaderDocument(fileId: string): ReaderDocumentState {
       setState({ status: 'loading' });
 
       try {
-        const [file, savedProgress] = await Promise.all([
+        const [file, savedProgress, settings] = await Promise.all([
           getFileById(fileId),
           getProgress(fileId),
+          getSettings(),
         ]);
 
         if (!file) {
@@ -105,7 +107,7 @@ export function useReaderDocument(fileId: string): ReaderDocumentState {
         loadedPdf = pdf;
         loadingTask = null;
 
-        const progress = savedProgress ?? defaultProgress(file.id);
+        const progress = savedProgress ?? defaultProgress(file.id, settings);
         const restoredProgress: ReadingProgress = {
           ...progress,
           currentPage: clampPage(progress.currentPage, file.pageCount),

@@ -178,7 +178,7 @@ describe('importPdfFiles', () => {
       currentPage: 1,
       scrollOffset: null,
       scale: 'fit-width',
-      viewMode: 'single-page',
+      viewMode: 'continuous',
       updatedAt: expect.any(String),
     });
     await expect(listBookmarks('generated-file-id')).resolves.toEqual([
@@ -193,6 +193,29 @@ describe('importPdfFiles', () => {
         createdAt: expect.any(String),
       },
     ]);
+  });
+
+  it('uses reader defaults from settings for imported file progress', async () => {
+    await saveSettings({
+      id: 'default',
+      theme: 'system',
+      defaultViewMode: 'single-page',
+      defaultScale: 'fit-page',
+      autoBookmarkFirstPage: true,
+      reducedMotion: false,
+    });
+    vi.spyOn(crypto, 'randomUUID')
+      .mockReturnValueOnce('settings-file-id')
+      .mockReturnValueOnce('settings-storage-key')
+      .mockReturnValueOnce('settings-bookmark-id');
+
+    await importPdfFiles([makeFile('settings-defaults.pdf')]);
+
+    await expect(getProgress('settings-file-id')).resolves.toMatchObject({
+      fileId: 'settings-file-id',
+      scale: 'fit-page',
+      viewMode: 'single-page',
+    });
   });
 
   it('uses a filename fallback and skips the title bookmark when disabled in settings', async () => {
