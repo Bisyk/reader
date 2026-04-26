@@ -96,6 +96,11 @@ describe('LibraryView', () => {
 
     const continueReading = await screen.findByRole('region', { name: /continue reading/i });
     expect(continueReading).toHaveTextContent('Recent Research');
+    expect(continueReading).toHaveTextContent('research-source.pdf');
+    expect(within(continueReading).getByRole('progressbar', { name: /reading progress/i })).toHaveAttribute(
+      'aria-valuenow',
+      '50',
+    );
     expect(within(continueReading).getByRole('link', { name: /open reader/i })).toHaveAttribute(
       'href',
       '/reader/recent-file',
