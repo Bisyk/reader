@@ -39,12 +39,12 @@ export function PageNavigator({ currentPage, onPageChange, pageCount }: PageNavi
   }
 
   return (
-    <form className="flex items-center gap-2 text-sm" onSubmit={handleSubmit}>
+    <form className="flex flex-wrap items-center gap-2 text-sm" onSubmit={handleSubmit}>
       <label className="sr-only" htmlFor="reader-page-number">
         Page number
       </label>
       <input
-        className="h-10 w-20 rounded-full border border-[hsl(var(--border-soft))] bg-white px-3 text-center font-semibold text-[hsl(var(--text-primary))]"
+        className="min-h-11 w-20 rounded-full border border-[hsl(var(--border-soft))] bg-white px-3 text-center font-semibold text-[hsl(var(--text-primary))]"
         defaultValue={currentPage}
         id="reader-page-number"
         inputMode="numeric"
@@ -58,7 +58,7 @@ export function PageNavigator({ currentPage, onPageChange, pageCount }: PageNavi
       <span className="text-[hsl(var(--text-secondary))]">of {pageCount}</span>
       <button
         aria-label="Go to page"
-        className="h-10 rounded-full border border-[hsl(var(--border-soft))] bg-[hsl(var(--surface-panel))] px-3 text-sm font-semibold text-[hsl(var(--text-primary))]"
+        className="min-h-11 min-w-11 rounded-full border border-[hsl(var(--border-soft))] bg-[hsl(var(--surface-panel))] px-3 text-sm font-semibold text-[hsl(var(--text-primary))]"
         type="submit"
       >
         Go

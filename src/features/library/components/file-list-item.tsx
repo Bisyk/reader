@@ -53,12 +53,17 @@ export function FileListItem({ file, onDeleted }: FileListItemProps) {
             {file.originalFileName}
           </p>
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-2" aria-label={`Actions for ${file.name}`}>
           <ButtonLink href={`/reader/${file.id}`}>Open reader</ButtonLink>
           <ButtonLink href={`/files/${file.id}`} variant="secondary">
             Details
           </ButtonLink>
-          <Button disabled={isDeleting} onClick={handleDelete} variant="secondary">
+          <Button
+            aria-label={`Delete ${file.name}`}
+            disabled={isDeleting}
+            onClick={handleDelete}
+            variant="secondary"
+          >
             Delete
           </Button>
         </div>

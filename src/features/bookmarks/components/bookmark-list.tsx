@@ -139,7 +139,7 @@ export function BookmarkList(props: BookmarkListProps) {
           </div>
           <Link
             aria-label={bookmarkLinkLabel(bookmark)}
-            className="inline-flex min-h-10 items-center justify-center rounded-full border border-[hsl(var(--border-soft))] px-4 font-semibold text-[hsl(var(--text-primary))] transition-colors hover:bg-[hsl(var(--surface-reader))]"
+            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border border-[hsl(var(--border-soft))] px-4 font-semibold text-[hsl(var(--text-primary))] transition-colors hover:bg-[hsl(var(--surface-reader))]"
             href={`/reader/${bookmark.fileId}?page=${bookmark.pageNumber}`}
           >
             Open bookmark

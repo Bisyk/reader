@@ -121,7 +121,7 @@ export function PdfReaderClient({ fileId, initialPage = null }: PdfReaderClientP
   }
 
   return (
-    <section className="grid gap-6">
+    <section aria-label="PDF reader" className="grid gap-6">
       <ReaderToolbar
         currentPage={currentPage}
         fileId={documentState.file.id}
@@ -154,7 +154,11 @@ export function PdfReaderClient({ fileId, initialPage = null }: PdfReaderClientP
         </p>
       ) : null}
 
-      <div className="overflow-auto rounded-[2rem] border border-[hsl(var(--border-soft))] bg-[hsl(var(--surface-reader))] p-4">
+      <div
+        aria-label="PDF page viewport"
+        className="overflow-auto rounded-[2rem] border border-[hsl(var(--border-soft))] bg-[hsl(var(--surface-reader))] p-4"
+        role="region"
+      >
         <PdfCanvasPage pageNumber={currentPage} pdf={documentState.pdf} scale={scale} />
       </div>
     </section>

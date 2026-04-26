@@ -118,6 +118,7 @@ export function BookmarkButton({ fileId, onBookmarkClick, pageNumber }: Bookmark
       <Button
         aria-label={`Bookmark page ${pageNumber}`}
         aria-pressed={existingBookmarkId !== null}
+        aria-busy={isBusy}
         className={clsx(
           existingBookmarkId !== null &&
             'border-[hsl(var(--accent))] bg-[hsl(var(--accent))]/10 text-[hsl(var(--accent))]',

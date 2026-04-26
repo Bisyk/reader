@@ -90,6 +90,7 @@ export function ImportDropzone({ onFilesSelected, disabled = false }: ImportDrop
       <div
         aria-describedby={errors.length > 0 ? 'import-dropzone-errors' : undefined}
         aria-label="Import PDF files"
+        aria-busy={disabled}
         aria-disabled={disabled}
         className={clsx(
           'flex min-h-72 cursor-pointer flex-col items-center justify-center rounded-[2rem] border border-dashed px-8 py-12 text-center transition-colors',

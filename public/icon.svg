@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192" role="img" aria-label="Local PDF Reader icon">
+  <rect width="192" height="192" rx="42" fill="#f6f1e8"/>
+  <path d="M58 34h51l25 25v99H58z" fill="#fffaf1" stroke="#d8c8b2" stroke-width="8" stroke-linejoin="round"/>
+  <path d="M109 34v29h29" fill="#ead9c0" stroke="#d8c8b2" stroke-width="8" stroke-linejoin="round"/>
+  <path d="M76 93h40M76 113h40M76 133h28" stroke="#7a4a26" stroke-width="8" stroke-linecap="round"/>
+  <path d="M58 34h51l25 25" fill="none" stroke="#b65a14" stroke-width="8" stroke-linejoin="round"/>
+</svg>

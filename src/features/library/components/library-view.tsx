@@ -13,7 +13,9 @@ export function LibraryView() {
   if (isLoading) {
     return (
       <section className="w-full rounded-[2rem] border border-[hsl(var(--border-soft))] bg-[hsl(var(--surface-panel))] p-6 shadow-sm">
-        <p className="text-sm text-[hsl(var(--text-secondary))]">Loading library...</p>
+        <p className="text-sm text-[hsl(var(--text-secondary))]" role="status">
+          Loading library...
+        </p>
       </section>
     );
   }
@@ -73,7 +75,9 @@ export function LibraryView() {
           ) : null}
         </div>
         <label className="mt-5 block">
-          <span className="text-sm font-medium text-[hsl(var(--text-secondary))]">Search library</span>
+          <span className="text-sm font-medium text-[hsl(var(--text-secondary))]">
+            Search library
+          </span>
           <input
             className="mt-2 min-h-11 w-full rounded-full border border-[hsl(var(--border-soft))] bg-[hsl(var(--surface-panel))] px-4 text-sm text-[hsl(var(--text-primary))] outline-none transition-colors placeholder:text-[hsl(var(--text-muted))] focus:border-[hsl(var(--accent))]"
             onChange={(event) => setSearch(event.currentTarget.value)}

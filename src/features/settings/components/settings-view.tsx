@@ -95,7 +95,9 @@ export function SettingsView() {
   if (state.status === 'loading') {
     return (
       <section className="w-full rounded-[2rem] border border-[hsl(var(--border-soft))] bg-[hsl(var(--surface-panel))] p-6 shadow-sm">
-        <p className="text-sm text-[hsl(var(--text-secondary))]">Loading settings...</p>
+        <p className="text-sm text-[hsl(var(--text-secondary))]" role="status">
+          Loading settings...
+        </p>
       </section>
     );
   }
@@ -135,7 +137,7 @@ export function SettingsView() {
             These preferences stay in this browser with your local PDF library.
           </p>
         </div>
-        <p className="text-sm text-[hsl(var(--text-secondary))]" role="status">
+        <p aria-live="polite" className="text-sm text-[hsl(var(--text-secondary))]" role="status">
           {isSaving ? 'Saving...' : state.message}
         </p>
       </div>

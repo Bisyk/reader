@@ -14,7 +14,7 @@ type ButtonLinkProps = ComponentProps<typeof Link> & {
 
 function buttonClassName(variant: ButtonVariant, className?: string) {
   return clsx(
-    'inline-flex min-h-11 items-center justify-center rounded-full px-5 text-sm font-semibold transition-colors',
+    'inline-flex min-h-11 min-w-11 items-center justify-center rounded-full px-5 text-sm font-semibold transition-colors',
     variant === 'primary' &&
       'bg-[hsl(var(--accent))] text-white hover:bg-[hsl(28_84%_36%)]',
     variant === 'secondary' &&
