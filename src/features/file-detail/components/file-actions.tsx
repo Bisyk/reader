@@ -35,7 +35,11 @@ export function FileActions({ fileId, fileName, onActionError, onRenamed }: File
   }
 
   async function handleDelete() {
-    if (!window.confirm(`Delete "${fileName}" from this browser library?`)) {
+    if (
+      !window.confirm(
+        `Delete "${fileName}"? This removes the PDF, progress, and bookmarks from this browser.`,
+      )
+    ) {
       return;
     }
 
