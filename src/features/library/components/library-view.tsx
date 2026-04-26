@@ -87,7 +87,7 @@ export function LibraryView() {
           />
         </label>
         {files.length > 0 ? (
-          <ul className="mt-5 space-y-4">
+          <ul className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
             {files.map((file) => (
               <FileListItem key={file.id} file={file} onDeleted={refresh} />
             ))}

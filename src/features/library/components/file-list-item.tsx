@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Button, ButtonLink } from '@/features/shared/components/button';
 import { deleteFileCascade } from '@/features/shared/db/file-repository';
 import { formatFileDate, type LibraryFileSummary } from '../library-selectors';
+import { PdfPreviewThumbnail } from './pdf-preview-thumbnail';
 
 type FileListItemProps = {
   file: LibraryFileSummary;
@@ -42,18 +43,47 @@ export function FileListItem({ file, onDeleted }: FileListItemProps) {
   return (
     <li
       aria-label={file.name}
-      className="rounded-[1.5rem] border border-[hsl(var(--border-soft))] bg-[hsl(var(--surface-panel))] p-5 shadow-sm"
+      className="rounded-[1.5rem] border border-[hsl(var(--border-soft))] bg-[hsl(var(--surface-panel))] p-4 shadow-sm"
     >
-      <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start">
+      <div className="space-y-4">
+        <PdfPreviewThumbnail
+          fileName={file.name}
+          pageNumber={file.coverPageNumber}
+          storageKey={file.storageKey}
+        />
         <div className="min-w-0">
-          <h3 className="truncate text-lg font-semibold tracking-[-0.02em] text-[hsl(var(--text-primary))]">
+          <h3 className="truncate text-base font-semibold tracking-[-0.02em] text-[hsl(var(--text-primary))]">
             {file.name}
           </h3>
-          <p className="mt-1 truncate text-sm text-[hsl(var(--text-secondary))]">
-            {file.originalFileName}
+          <p className="mt-1 truncate text-xs text-[hsl(var(--text-secondary))]">{file.originalFileName}</p>
+        </div>
+        <div
+          aria-label="Reading progress"
+          aria-valuemax={100}
+          aria-valuemin={0}
+          aria-valuenow={file.progressPercent}
+          className="space-y-2"
+          role="progressbar"
+        >
+          <div className="h-2 w-full overflow-hidden rounded-full bg-[hsl(var(--surface-reader))]">
+            <div
+              className="h-full rounded-full bg-[hsl(var(--accent))] transition-[width] duration-300"
+              style={{ width: `${file.progressPercent}%` }}
+            />
+          </div>
+          <p className="text-sm text-[hsl(var(--text-secondary))]">
+            <span className="font-semibold text-[hsl(var(--text-primary))]">{file.progressPercent}%</span> complete,
+            page {file.currentPage} of {file.pageCount}
           </p>
         </div>
-        <div className="flex flex-wrap gap-2" aria-label={`Actions for ${file.name}`}>
+        <div className="grid gap-2 text-xs text-[hsl(var(--text-secondary))] sm:grid-cols-2">
+          <p>{pluralizeBookmarks(file.bookmarkCount)}</p>
+          <p>
+            {file.lastOpenedAt ? `Last opened ${formatFileDate(file.lastOpenedAt)}` : 'Never opened'}
+          </p>
+          <p className="sm:col-span-2">Imported {formatFileDate(file.importedAt)}</p>
+        </div>
+        <div className="flex flex-wrap gap-2 pt-1" aria-label={`Actions for ${file.name}`}>
           <ButtonLink href={`/reader/${file.id}`}>Open reader</ButtonLink>
           <ButtonLink href={`/files/${file.id}`} variant="secondary">
             Details
@@ -76,21 +106,6 @@ export function FileListItem({ file, onDeleted }: FileListItemProps) {
           {deleteError}
         </p>
       ) : null}
-      <div className="mt-5 grid gap-3 text-sm text-[hsl(var(--text-secondary))] sm:grid-cols-2">
-        <p>
-          <span className="font-semibold text-[hsl(var(--text-primary))]">
-            {file.progressPercent}%
-          </span>{' '}
-          complete, page {file.currentPage} of {file.pageCount}
-        </p>
-        <p>{pluralizeBookmarks(file.bookmarkCount)}</p>
-        <p>
-          {file.lastOpenedAt
-            ? `Last opened ${formatFileDate(file.lastOpenedAt)}`
-            : 'Never opened'}
-        </p>
-        <p>Imported {formatFileDate(file.importedAt)}</p>
-      </div>
     </li>
   );
 }

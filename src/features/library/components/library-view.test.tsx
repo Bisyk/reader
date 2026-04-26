@@ -104,6 +104,10 @@ describe('LibraryView', () => {
     const recentItem = screen.getByRole('listitem', { name: /recent research/i });
     expect(recentItem).toHaveTextContent('research-source.pdf');
     expect(recentItem).toHaveTextContent('50%');
+    expect(within(recentItem).getByRole('progressbar', { name: /reading progress/i })).toHaveAttribute(
+      'aria-valuenow',
+      '50',
+    );
     expect(recentItem).toHaveTextContent('Last opened Apr 25, 2026');
     expect(recentItem).toHaveTextContent('Imported Apr 21, 2026');
     expect(recentItem).toHaveTextContent('2 bookmarks');

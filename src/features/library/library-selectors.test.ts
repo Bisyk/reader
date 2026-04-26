@@ -114,4 +114,19 @@ describe('library selectors', () => {
       bookmarkCount: 2,
     });
   });
+
+  it('includes storage metadata needed for PDF card previews', () => {
+    const [summary] = summaries([
+      makeFileRecord({
+        id: 'preview-file',
+        storageKey: 'storage-preview-file',
+        coverPageNumber: 1,
+      }),
+    ]);
+
+    expect(summary).toMatchObject({
+      storageKey: 'storage-preview-file',
+      coverPageNumber: 1,
+    });
+  });
 });

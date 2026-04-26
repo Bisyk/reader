@@ -4,6 +4,8 @@ export interface LibraryFileSummary {
   id: string;
   name: string;
   originalFileName: string;
+  storageKey: string;
+  coverPageNumber: number;
   sizeBytes: number;
   pageCount: number;
   importedAt: string;
@@ -59,6 +61,8 @@ export function buildLibrarySummaries(
         id: file.id,
         name: file.name,
         originalFileName: file.originalFileName,
+        storageKey: file.storageKey,
+        coverPageNumber: file.coverPageNumber,
         sizeBytes: file.sizeBytes,
         pageCount: file.pageCount,
         importedAt: file.importedAt,
