@@ -203,6 +203,7 @@ describe('importPdfFiles', () => {
       defaultScale: 'fit-page',
       autoBookmarkFirstPage: true,
       reducedMotion: false,
+      notesSidebarOpen: false,
     });
     vi.spyOn(crypto, 'randomUUID')
       .mockReturnValueOnce('settings-file-id')
@@ -226,6 +227,7 @@ describe('importPdfFiles', () => {
       defaultScale: 'fit-width',
       autoBookmarkFirstPage: false,
       reducedMotion: false,
+      notesSidebarOpen: false,
     });
     vi.spyOn(crypto, 'randomUUID')
       .mockReturnValueOnce('fallback-file-id')

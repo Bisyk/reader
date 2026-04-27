@@ -12,6 +12,11 @@ export type LoadedPdfPage = {
     height: number;
     width: number;
   };
+  getTextContent?(): Promise<unknown>;
+  streamTextContent?(params?: {
+    includeMarkedContent?: boolean;
+    disableNormalization?: boolean;
+  }): ReadableStream;
   render(options: {
     canvasContext: CanvasRenderingContext2D;
     transform?: number[];

@@ -15,8 +15,23 @@ export function parseReaderInitialPage(page: string | string[] | undefined): num
   return parsedPage > 0 ? parsedPage : null;
 }
 
+export function parseReaderNoteId(noteId: string | string[] | undefined): string | null {
+  if (typeof noteId !== 'string') {
+    return null;
+  }
+
+  const trimmed = noteId.trim();
+  return trimmed.length > 0 ? trimmed : null;
+}
+
 export default async function ReaderPage({ params, searchParams }: ReaderPageProps) {
   const [{ fileId }, query] = await Promise.all([params, searchParams]);
 
-  return <ReaderPageClient fileId={fileId} initialPage={parseReaderInitialPage(query.page)} />;
+  return (
+    <ReaderPageClient
+      fileId={fileId}
+      initialNoteId={parseReaderNoteId(query.noteId)}
+      initialPage={parseReaderInitialPage(query.page)}
+    />
+  );
 }

@@ -20,9 +20,11 @@ type ReaderToolbarProps = {
   fileTitle: string;
   onBookmark(state: BookmarkActionState): void;
   onNextPage(): void;
+  onToggleNotesSidebar(): void;
   onPageChange(page: number): void;
   onPreviousPage(): void;
   onScaleChange(scale: ReaderScale): void;
+  notesSidebarOpen: boolean;
   pageCount: number;
   scale: ReaderScale;
   viewMode: ViewMode;
@@ -32,15 +34,46 @@ function numericScale(scale: ReaderScale): number {
   return typeof scale === 'number' ? scale : 1;
 }
 
+function NoteIcon() {
+  return (
+    <svg
+      aria-hidden="true"
+      className="h-5 w-5"
+      fill="none"
+      viewBox="0 0 24 24"
+      xmlns="http://www.w3.org/2000/svg"
+    >
+      <path
+        d="M7 4.75h6.5L18.25 9.5V19A1.25 1.25 0 0 1 17 20.25H7A1.25 1.25 0 0 1 5.75 19V6A1.25 1.25 0 0 1 7 4.75Z"
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth="1.5"
+      />
+      <path
+        d="M13.5 4.75V8.25C13.5 8.94036 14.0596 9.5 14.75 9.5H18.25"
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth="1.5"
+      />
+      <path d="M8.75 12H15.25" stroke="currentColor" strokeLinecap="round" strokeWidth="1.5" />
+      <path d="M8.75 15.5H13.25" stroke="currentColor" strokeLinecap="round" strokeWidth="1.5" />
+    </svg>
+  );
+}
+
 export function ReaderToolbar({
   currentPage,
   fileId,
   fileTitle,
   onBookmark,
   onNextPage,
+  onToggleNotesSidebar,
   onPageChange,
   onPreviousPage,
   onScaleChange,
+  notesSidebarOpen,
   pageCount,
   scale,
   viewMode,
@@ -112,7 +145,11 @@ export function ReaderToolbar({
             +
           </Button>
           <PageNavigator
+            actionIcon={<NoteIcon />}
+            actionLabel={notesSidebarOpen ? 'Hide notes sidebar' : 'Open notes sidebar'}
+            actionTitle={notesSidebarOpen ? 'Hide notes' : 'Open notes'}
             currentPage={currentPage}
+            onActionClick={onToggleNotesSidebar}
             onPageChange={onPageChange}
             pageCount={pageCount}
           />

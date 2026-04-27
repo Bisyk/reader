@@ -3,6 +3,21 @@ export type ViewMode = 'single-page' | 'continuous';
 export type ScaleMode = 'fit-width' | 'fit-page';
 export type ReaderScale = ScaleMode | number;
 export type BookmarkKind = 'title-page' | 'bookmark';
+export type NoteSortOrder = 'created-desc' | 'page-asc';
+
+export interface NoteAnchorRect {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+export interface NoteAnchor {
+  quote: string;
+  prefix: string;
+  suffix: string;
+  rects: NoteAnchorRect[];
+}
 
 export interface FileRecord {
   id: string;
@@ -43,6 +58,19 @@ export interface Bookmark {
   thumbnailStorageKey: string | null;
 }
 
+export interface Note {
+  id: string;
+  fileId: string;
+  pageNumber: number;
+  title: string | null;
+  selectedText: string;
+  comment: string | null;
+  color: string;
+  anchor: NoteAnchor;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface AppSettings {
   id: 'default';
   theme: ThemePreference;
@@ -50,4 +78,5 @@ export interface AppSettings {
   defaultScale: ReaderScale;
   autoBookmarkFirstPage: boolean;
   reducedMotion: boolean;
+  notesSidebarOpen: boolean;
 }

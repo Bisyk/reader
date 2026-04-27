@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { AppShell } from "@/features/shared/components/app-shell";
 import { ServiceWorkerRegistration } from "@/features/shared/pwa/service-worker-registration";
+import { Toaster } from "sonner";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -31,6 +32,7 @@ export default function RootLayout({
     >
       <body className="min-h-full">
         <ServiceWorkerRegistration />
+        <Toaster richColors position="top-right" />
         <AppShell>{children}</AppShell>
       </body>
     </html>

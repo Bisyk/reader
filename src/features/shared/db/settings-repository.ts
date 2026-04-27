@@ -8,6 +8,7 @@ const DEFAULT_SETTINGS: AppSettings = {
   defaultScale: 'fit-width',
   autoBookmarkFirstPage: true,
   reducedMotion: false,
+  notesSidebarOpen: false,
 };
 
 export async function getSettings(): Promise<AppSettings> {

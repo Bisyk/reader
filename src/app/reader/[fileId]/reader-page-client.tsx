@@ -10,8 +10,9 @@ const PdfReaderClient = dynamic(
 type ReaderPageClientProps = {
   fileId: string;
   initialPage: number | null;
+  initialNoteId: string | null;
 };
 
-export function ReaderPageClient({ fileId, initialPage }: ReaderPageClientProps) {
-  return <PdfReaderClient fileId={fileId} initialPage={initialPage} />;
+export function ReaderPageClient({ fileId, initialNoteId, initialPage }: ReaderPageClientProps) {
+  return <PdfReaderClient fileId={fileId} initialNoteId={initialNoteId} initialPage={initialPage} />;
 }

@@ -1,18 +1,55 @@
 'use client';
 
-import { FormEvent, KeyboardEvent, useRef } from 'react';
+import { FormEvent, KeyboardEvent, ReactNode, useRef } from 'react';
 
 type PageNavigatorProps = {
   currentPage: number;
+  onActionClick?(): void;
   onPageChange(page: number): void;
   pageCount: number;
+  actionLabel?: string;
+  actionTitle?: string;
+  actionIcon?: ReactNode;
 };
 
 function clampPage(page: number, pageCount: number): number {
   return Math.min(Math.max(page, 1), Math.max(pageCount, 1));
 }
 
-export function PageNavigator({ currentPage, onPageChange, pageCount }: PageNavigatorProps) {
+const defaultActionIcon = (
+  <svg
+    aria-hidden="true"
+    className="h-4 w-4"
+    fill="none"
+    viewBox="0 0 24 24"
+    xmlns="http://www.w3.org/2000/svg"
+  >
+    <path
+      d="M5 12H19"
+      stroke="currentColor"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      strokeWidth="1.7"
+    />
+    <path
+      d="M13 6L19 12L13 18"
+      stroke="currentColor"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      strokeWidth="1.7"
+    />
+  </svg>
+);
+
+export function PageNavigator({
+  currentPage,
+  onActionClick,
+  onPageChange,
+  pageCount,
+  actionIcon = defaultActionIcon,
+  actionLabel = 'Go to page',
+  actionTitle = 'Go to page',
+}: PageNavigatorProps) {
   const inputRef = useRef<HTMLInputElement | null>(null);
 
   function submitPage() {
@@ -57,11 +94,13 @@ export function PageNavigator({ currentPage, onPageChange, pageCount }: PageNavi
       />
       <span className="text-[hsl(var(--text-secondary))]">of {pageCount}</span>
       <button
-        aria-label="Go to page"
-        className="min-h-11 min-w-11 rounded-full border border-[hsl(var(--border-soft))] bg-[hsl(var(--surface-panel))] px-3 text-sm font-semibold text-[hsl(var(--text-primary))]"
-        type="submit"
+        aria-label={actionLabel}
+        className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border border-[hsl(var(--border-soft))] bg-[hsl(var(--surface-panel))] px-3 text-sm font-semibold text-[hsl(var(--text-primary))]"
+        onClick={onActionClick}
+        title={actionTitle}
+        type={onActionClick ? 'button' : 'submit'}
       >
-        Go
+        {actionIcon}
       </button>
     </form>
   );

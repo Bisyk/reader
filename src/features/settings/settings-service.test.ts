@@ -15,6 +15,7 @@ describe('settings service', () => {
       defaultScale: 'fit-width',
       autoBookmarkFirstPage: true,
       reducedMotion: false,
+      notesSidebarOpen: false,
     });
   });
 
@@ -36,6 +37,7 @@ describe('settings service', () => {
       defaultScale: 'fit-page',
       autoBookmarkFirstPage: false,
       reducedMotion: true,
+      notesSidebarOpen: false,
     });
   });
 
@@ -52,6 +54,7 @@ describe('settings service', () => {
       defaultScale: 'fit-width',
       autoBookmarkFirstPage: true,
       reducedMotion: true,
+      notesSidebarOpen: false,
     });
   });
 });
