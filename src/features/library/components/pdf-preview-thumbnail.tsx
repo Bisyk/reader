@@ -63,6 +63,7 @@ export function PdfPreviewThumbnail({ storageKey, fileName, pageNumber }: PdfPre
         canvas.height = Math.floor(viewport.height * pixelRatio);
 
         renderTask = page.render({
+          canvas: canvas,
           canvasContext: context,
           transform: pixelRatio !== 1 ? [pixelRatio, 0, 0, pixelRatio, 0, 0] : undefined,
           viewport,

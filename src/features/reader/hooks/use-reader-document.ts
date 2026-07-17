@@ -1,18 +1,26 @@
-'use client';
+"use client";
 
-import { useEffect, useState } from 'react';
-import { getFileById, getPdfBlob, markFileOpened } from '@/features/shared/db/file-repository';
-import { getProgress } from '@/features/shared/db/progress-repository';
-import { getSettings } from '@/features/shared/db/settings-repository';
-import type { AppSettings, FileRecord, ReadingProgress } from '@/features/shared/db/schema';
-import { getPdfJs } from '@/features/shared/pdf/pdfjs';
+import { useEffect, useState } from "react";
+import {
+  getFileById,
+  getPdfBlob,
+  markFileOpened,
+} from "@/features/shared/db/file-repository";
+import { getProgress } from "@/features/shared/db/progress-repository";
+import { getSettings } from "@/features/shared/db/settings-repository";
+import type {
+  AppSettings,
+  FileRecord,
+  ReadingProgress,
+} from "@/features/shared/db/schema";
+import { getPdfJs } from "@/features/shared/pdf/pdfjs";
+import { PageViewport } from "pdfjs-dist/types/src/display/editor/annotation_editor_layer";
 
 export type LoadedPdfPage = {
-  getViewport(options: { scale: number }): {
-    height: number;
-    width: number;
-  };
-  getTextContent?(): Promise<unknown>;
+  getViewport(options: { scale: number }): PageViewport;
+  getTextContent(): Promise<
+    ReadableStream | import("pdfjs-dist/types/src/display/api").TextContent
+  >;
   streamTextContent?(params?: {
     includeMarkedContent?: boolean;
     disableNormalization?: boolean;
@@ -40,19 +48,19 @@ type PdfLoadingTask = {
 
 type ReaderDocumentState =
   | {
-      status: 'loading';
+      status: "loading";
     }
   | {
-      status: 'ready';
+      status: "ready";
       file: FileRecord;
       pdf: LoadedPdfDocument;
       progress: ReadingProgress;
     }
   | {
-      status: 'missing';
+      status: "missing";
     }
   | {
-      status: 'error';
+      status: "error";
       message: string;
     };
 
@@ -60,7 +68,10 @@ function clampPage(page: number, pageCount: number): number {
   return Math.min(Math.max(page, 1), Math.max(pageCount, 1));
 }
 
-function defaultProgress(fileId: string, settings: AppSettings): ReadingProgress {
+function defaultProgress(
+  fileId: string,
+  settings: AppSettings,
+): ReadingProgress {
   return {
     fileId,
     currentPage: 1,
@@ -72,7 +83,9 @@ function defaultProgress(fileId: string, settings: AppSettings): ReadingProgress
 }
 
 export function useReaderDocument(fileId: string): ReaderDocumentState {
-  const [state, setState] = useState<ReaderDocumentState>({ status: 'loading' });
+  const [state, setState] = useState<ReaderDocumentState>({
+    status: "loading",
+  });
 
   useEffect(() => {
     let isActive = true;
@@ -80,7 +93,7 @@ export function useReaderDocument(fileId: string): ReaderDocumentState {
     let loadingTask: PdfLoadingTask | null = null;
 
     async function loadDocument() {
-      setState({ status: 'loading' });
+      setState({ status: "loading" });
 
       try {
         const [file, savedProgress, settings] = await Promise.all([
@@ -91,7 +104,7 @@ export function useReaderDocument(fileId: string): ReaderDocumentState {
 
         if (!file) {
           if (isActive) {
-            setState({ status: 'missing' });
+            setState({ status: "missing" });
           }
           return;
         }
@@ -100,7 +113,7 @@ export function useReaderDocument(fileId: string): ReaderDocumentState {
 
         if (!blob) {
           if (isActive) {
-            setState({ status: 'missing' });
+            setState({ status: "missing" });
           }
           return;
         }
@@ -122,7 +135,7 @@ export function useReaderDocument(fileId: string): ReaderDocumentState {
 
         if (isActive) {
           setState({
-            status: 'ready',
+            status: "ready",
             file,
             pdf,
             progress: restoredProgress,
@@ -133,8 +146,8 @@ export function useReaderDocument(fileId: string): ReaderDocumentState {
       } catch {
         if (isActive) {
           setState({
-            status: 'error',
-            message: 'We could not load this PDF. Try again from the library.',
+            status: "error",
+            message: "We could not load this PDF. Try again from the library.",
           });
         }
       }
